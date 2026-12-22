@@ -1,0 +1,78 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { at, atOrLast } from '../src/forecast';
+import { shortPlaceName } from '../src/placeName';
+import { Conditions, scoreSunset } from '../src/score';
+import { pointAlong, sunsetAzimuth } from '../src/sun';
+
+const clear = { low: 0, mid: 0, high: 0 };
+const sky = (over: Partial<Conditions> = {}): Conditions => ({
+  overhead: { low: 5, mid: 30, high: 50 },
+  sunward: [clear, clear, clear],
+  humidity: 50, precipitation: 0, aerosol: 0.1, pm25: 6, ...over,
+});
+const score = (over?: Partial<Conditions>) => scoreSunset(sky(over)).score;
+
+test('broken high cloud with a clear horizon is spectacular', () => assert.ok(score() >= 80));
+test('a bare clean sky is pleasant, not vivid', () => {
+  const s = score({ overhead: clear });
+  assert.ok(s >= 30 && s < 60, `${s}`);
+});
+test('a cloud bank toward the sun ruins good clouds overhead', () => {
+  const bank = { low: 95, mid: 60, high: 50 };
+  assert.ok(score({ sunward: [bank, bank, bank] }) < 20);
+  assert.ok(score({ sunward: [clear, bank, clear] }) < score() - 15);
+});
+test('low overcast is gray', () => assert.ok(score({ overhead: { low: 100, mid: 30, high: 50 } }) < 20));
+test('solid mid-level overcast is worse than broken', () =>
+  assert.ok(score({ overhead: { low: 0, mid: 100, high: 100 } }) < score() - 25));
+test('rain and heavy smog each cut the score', () => {
+  assert.ok(score({ precipitation: 3 }) < 30);
+  assert.ok(score({ aerosol: 1, pm25: 150 }) < score() - 25);
+});
+test('missing air data still gives a sensible score', () =>
+  assert.ok(Math.abs(score({ aerosol: null, pm25: null }) - score()) < 5));
+test('scores stay in 0-100 across the input range', () => {
+  for (const low of [0, 50, 100]) for (const mid of [0, 50, 100]) for (const high of [0, 50, 100])
+    for (const humidity of [0, 100]) for (const precipitation of [0, 20]) for (const aerosol of [0, 3]) {
+      const c = { low, mid, high };
+      const s = score({ overhead: c, sunward: [c, c, c], humidity, precipitation, aerosol });
+      assert.ok(s >= 0 && s <= 100);
+    }
+});
+test('sunset bearing follows the seasons', () => {
+  const on = (iso: string) => Date.parse(iso) / 1000;
+  assert.ok(Math.abs(sunsetAzimuth(37.77, on('2026-03-20'))! - 270) < 2);
+  assert.ok(Math.abs(sunsetAzimuth(37.77, on('2026-12-21'))! - 241) < 2);
+  assert.ok(Math.abs(sunsetAzimuth(37.77, on('2026-06-21'))! - 301) < 2);
+  assert.equal(sunsetAzimuth(69.65, on('2026-12-21')), null);
+});
+test('points due west move west, and wrap at the date line', () => {
+  const p = pointAlong(0, 0, 270, 111.19);
+  assert.ok(Math.abs(p.longitude + 1) < 0.01 && Math.abs(p.latitude) < 0.01);
+  assert.ok(pointAlong(0, -179.5, 270, 280).longitude > 170);
+});
+test('hourly values interpolate, and gaps give null', () => {
+  const h = { time: [0, 3600, 7200], x: [0, 10, null] } as never;
+  assert.equal(at(h, 'x', 1800), 5);
+  assert.equal(at(h, 'x', 5400), null);
+  assert.equal(at(h, 'x', 99999), null);
+});
+test('air readings carry forward past the end of the forecast', () => {
+  const h = { time: [0, 3600, 7200], x: [0, 10, null] } as never;
+  assert.equal(atOrLast(h, 'x', 1800), 5);
+  assert.equal(atOrLast(h, 'x', 7000), 10);
+});
+test('place names shorten the state and country', () => {
+  const cases = {
+    'Phoenix, Arizona, United States': 'Phoenix, AZ, USA',
+    'San Francisco, California, United States of America': 'San Francisco, CA, USA',
+    'New York, United States': 'New York, USA',
+    'London, England, United Kingdom': 'London, UK',
+    'Toronto, Ontario, Canada': 'Toronto, ON, Canada',
+    'Tbilisi, Georgia': 'Tbilisi, Georgia',
+    'Paris, Île-de-France, France': 'Paris, France',
+    'My location': 'My location',
+  };
+  for (const [full, short] of Object.entries(cases)) assert.equal(shortPlaceName(full), short);
+});

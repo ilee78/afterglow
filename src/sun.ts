@@ -26,3 +26,14 @@ export function pointAlong(latitude: number, longitude: number, bearing: number,
 
 const POINTS = ['north', 'northeast', 'east', 'southeast', 'south', 'southwest', 'west', 'northwest'];
 export const compass = (bearing: number) => POINTS[Math.round(bearing / 45) % 8];
+
+/** Degrees to turn from `heading` to face `bearing`: positive is right, negative is left, never more than 180. */
+export const turnTo = (heading: number, bearing: number) => ((((bearing - heading) % 360) + 540) % 360) - 180;
+
+export function turnAdvice(heading: number, bearing: number) {
+  const turn = turnTo(heading, bearing);
+  const amount = Math.abs(turn);
+  if (amount <= 10) return 'You’re facing the sunset';
+  if (amount >= 160) return 'It’s behind you, turn around';
+  return `Turn ${turn > 0 ? 'right' : 'left'} about ${Math.round(amount / 10) * 10}°`;
+}

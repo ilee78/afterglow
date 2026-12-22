@@ -5,9 +5,10 @@ import { useFonts } from 'expo-font';
 import * as Location from 'expo-location';
 import { LinearGradient } from 'expo-linear-gradient';
 import { StatusBar } from 'expo-status-bar';
-import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, AppState, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, AppState, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Compass } from './src/Compass';
 import { Evening, loadEvenings, Place } from './src/forecast';
 import { shortPlaceName } from './src/placeName';
 import { PlacePicker } from './src/PlacePicker';
@@ -73,6 +74,8 @@ function Home() {
   const [picking, setPicking] = useState(false);
   const [refreshCount, setRefreshCount] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
+  const page = useRef<ScrollViewInstance>(null);
+  const compassTop = useRef(0);
 
   const choose = useCallback((next: Place) => {
     setPicking(false);
@@ -142,13 +145,14 @@ function Home() {
   return (
     <View style={styles.page}>
       <ScrollView
+        ref={page}
         contentContainerStyle={{ paddingBottom: insets.bottom + 32 }}
         refreshControl={<RefreshControl refreshing={refreshing} tintColor={color.text} onRefresh={() => { setRefreshing(true); setRefreshCount((n) => n + 1); }} />}
       >
-        <View style={[styles.hero, { paddingTop: insets.top + 12 }]}>
+        <View style={[styles.hero, { paddingTop: insets.top + 12, minHeight: insets.top + 480 }]}>
           <Sky evening={evening} />
           {/* Keeps text readable over bright skies. */}
-          <LinearGradient colors={['#160C1EA0', '#160C1E70', '#160C1E00']} locations={[0, 0.42, 0.62]} style={StyleSheet.absoluteFill} />
+          <LinearGradient colors={['#160C1EA0', '#160C1E48', '#160C1E00']} locations={[0, 0.5, 0.78]} style={StyleSheet.absoluteFill} />
           <View style={styles.column}>
             <Pressable onPress={() => setPicking(true)} accessibilityRole="button" accessibilityHint="Changes the place" style={styles.placeButton}>
               <Text style={styles.placeName} numberOfLines={2} accessibilityLabel={place?.name}>{place && shortPlaceName(place.name)}</Text>
@@ -168,7 +172,17 @@ function Home() {
           <View style={styles.facts}>
             <Fact label="Sunset" value={clock(evening, evening.sunset)} />
             <Fact label="Best color" value={bestWindow(evening)} />
-            <Fact label="Look" value={compass(evening.azimuth).replace(/^./, (c) => c.toUpperCase())} />
+            <Pressable
+              style={styles.fact}
+              onPress={() => page.current?.scrollTo({ y: compassTop.current - insets.top, animated: true })}
+              accessibilityRole="button"
+              accessibilityLabel={`Look ${compass(evening.azimuth)}`}
+              accessibilityHint="Scrolls to the compass"
+              hitSlop={8}
+            >
+              <Text style={styles.factLabel}>Look</Text>
+              <Text style={[styles.factValue, styles.link]}>{compass(evening.azimuth).replace(/^./, (c) => c.toUpperCase())}</Text>
+            </Pressable>
             <Fact label="Confidence" value={evening.confidence} />
           </View>
 
@@ -191,6 +205,11 @@ function Home() {
             </Pressable>
           ))}
         </ScrollView>
+
+        <View style={styles.column} onLayout={(e) => { compassTop.current = e.nativeEvent.layout.y; }}>
+          <Text style={styles.heading} accessibilityRole="header">Where to look</Text>
+          <Compass azimuth={evening.azimuth} />
+        </View>
 
         <View style={styles.column}>
           <Text style={styles.heading} accessibilityRole="header">What’s shaping it</Text>
@@ -265,7 +284,7 @@ const styles = StyleSheet.create({
   button: { backgroundColor: color.raised, borderRadius: 10, paddingHorizontal: 20, minHeight: 48, justifyContent: 'center' },
   buttonText: { color: color.text, fontFamily: textMedium, fontSize: 18 },
 
-  hero: { minHeight: 540, overflow: 'hidden' },
+  hero: { overflow: 'hidden' },
   placeButton: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 },
   placeName: { color: color.text, fontFamily: textMedium, fontSize: 18, flexShrink: 1 },
   change: { color: color.text, fontFamily: text, fontSize: 16, textDecorationLine: 'underline' },
@@ -280,6 +299,7 @@ const styles = StyleSheet.create({
   fact: { width: '50%', paddingRight: 8 },
   factLabel: { color: color.soft, fontFamily: text, fontSize: 15 },
   factValue: { color: color.text, fontFamily: textMedium, fontSize: 18, marginTop: 2 },
+  link: { textDecorationLine: 'underline' },
   heading: { color: color.text, fontFamily: display, fontSize: 28, letterSpacing: -0.5, marginTop: 36, marginBottom: 14 },
 
   week: { paddingHorizontal: 16, gap: 4, flexGrow: 1, justifyContent: 'center' },

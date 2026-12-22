@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { at, atOrLast } from '../src/forecast';
 import { shortPlaceName } from '../src/placeName';
 import { Conditions, scoreSunset } from '../src/score';
-import { pointAlong, sunsetAzimuth } from '../src/sun';
+import { pointAlong, sunsetAzimuth, turnAdvice, turnTo } from '../src/sun';
 
 const clear = { low: 0, mid: 0, high: 0 };
 const sky = (over: Partial<Conditions> = {}): Conditions => ({
@@ -75,4 +75,14 @@ test('place names shorten the state and country', () => {
     'My location': 'My location',
   };
   for (const [full, short] of Object.entries(cases)) assert.equal(shortPlaceName(full), short);
+});
+test('compass turns the short way, including across north', () => {
+  assert.equal(turnTo(350, 10), 20);
+  assert.equal(turnTo(10, 350), -20);
+  assert.equal(turnTo(200, 242), 42);
+  assert.equal(turnTo(-725, 0), 5); // unwrapped angles
+  assert.equal(turnAdvice(200, 242), 'Turn right about 40°');
+  assert.equal(turnAdvice(300, 242), 'Turn left about 60°');
+  assert.equal(turnAdvice(238, 242), 'You’re facing the sunset');
+  assert.equal(turnAdvice(62, 242), 'It’s behind you, turn around');
 });

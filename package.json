@@ -10,6 +10,7 @@
     "expo-linear-gradient": "~58.0.4",
     "expo-location": "~58.0.24",
     "expo-status-bar": "~58.0.6",
+    "geomagnetism": "^0.2.0",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-native": "0.88.2",
@@ -20,6 +21,8 @@
   "devDependencies": {
     "@types/node": "^24.19.5",
     "@types/react": "~19.3.0",
+    "eslint": "^9.0.0",
+    "eslint-config-expo": "~58.0.4",
     "node": "^24.24.0",
     "tsx": "^4.23.16",
     "typescript": "~6.0.3"
@@ -31,7 +34,9 @@
     "web": "expo start --web",
     "test": "tsx --test tests/score.test.ts",
     "live": "tsx tests/live.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "build:web": "expo export --platform web",
+    "lint": "expo lint"
   },
   "private": true
 }

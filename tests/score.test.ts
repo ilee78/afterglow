@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { at, atOrLast } from '../src/forecast';
 import { shortPlaceName } from '../src/placeName';
 import { Conditions, scoreSunset } from '../src/score';
+import { declinationAt, headingFrom } from '../src/webHeading';
 import { pointAlong, sunsetAzimuth, turnAdvice, turnTo } from '../src/sun';
 
 const clear = { low: 0, mid: 0, high: 0 };
@@ -85,4 +86,16 @@ test('compass turns the short way, including across north', () => {
   assert.equal(turnAdvice(300, 242), 'Turn left about 60°');
   assert.equal(turnAdvice(238, 242), 'You’re facing the sunset');
   assert.equal(turnAdvice(62, 242), 'It’s behind you, turn around');
+});
+test('browser compass readings become true headings', () => {
+  const sf = declinationAt(37.77, -122.42);
+  assert.ok(sf > 12 && sf < 14, `${sf}`);
+  const iphone = { alpha: 10, absolute: false, webkitCompassHeading: 230, webkitCompassAccuracy: 10 };
+  assert.deepEqual(headingFrom(iphone, 13, 0), { degrees: 243, needsCalibration: false });
+  assert.equal(headingFrom({ ...iphone, webkitCompassHeading: 355 }, 13, 0)?.degrees, 8);
+  assert.equal(headingFrom(iphone, 13, 90)?.degrees, 333);
+  assert.equal(headingFrom({ ...iphone, webkitCompassAccuracy: 50 }, 13, 0)?.needsCalibration, true);
+  assert.equal(headingFrom({ ...iphone, webkitCompassAccuracy: -1 }, 13, 0), null);
+  assert.equal(headingFrom({ alpha: 270, absolute: true }, 0, 0)?.degrees, 90);
+  assert.equal(headingFrom({ alpha: 270, absolute: false }, 0, 0), null); // not tied to north
 });

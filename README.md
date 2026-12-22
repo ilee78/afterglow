@@ -2,9 +2,12 @@
 
 Predicts how vivid the next week of sunsets will be, from 0 to 100.
 
+**Try it:** https://ilee78.github.io/afterglow/
+
     npm install
     npm start        # scan the QR code with Expo Go, or press w for web
     npm test         # scoring model tests
+    npm run build:web  # static web build in dist/
     npm run live     # print live scores for a few cities
 
 Node 24 is installed inside the project (the `node` dev dependency), so an older system Node is fine.
@@ -22,3 +25,5 @@ Node 24 is installed inside the project (the `node` dev dependency), so an older
 The curves are set by hand and have not been checked against real sunsets.
 
 Data: [Open-Meteo](https://open-meteo.com) (CC BY 4.0) and CAMS. The free API is for non-commercial use.
+
+Every push to `main` publishes the web app through `.github/workflows/web.yml`.

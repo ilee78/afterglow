@@ -60,7 +60,11 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <StatusBar style="light" />
-      <Home />
+      <View style={styles.page}>
+        <View style={styles.frame}>
+          <Home />
+        </View>
+      </View>
     </SafeAreaProvider>
   );
 }
@@ -208,7 +212,7 @@ function Home() {
 
         <View style={styles.column} onLayout={(e) => { compassTop.current = e.nativeEvent.layout.y; }}>
           <Text style={styles.heading} accessibilityRole="header">Where to look</Text>
-          <Compass azimuth={evening.azimuth} />
+          {place && <Compass azimuth={evening.azimuth} latitude={place.latitude} longitude={place.longitude} />}
         </View>
 
         <View style={styles.column}>
@@ -277,6 +281,8 @@ const Button = ({ label, onPress }: { label: string; onPress: () => void }) => (
 
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: color.land },
+  // On wide browser windows, keep to a phone-width column: the sky is composed for one.
+  frame: Platform.OS === 'web' ? { flex: 1, width: '100%', maxWidth: 440, alignSelf: 'center' } : { flex: 1 },
   center: { alignItems: 'center', justifyContent: 'center', padding: 32, gap: 16 },
   column: { width: '100%', maxWidth: 560, alignSelf: 'center', paddingHorizontal: 20 },
   message: { color: color.text, fontFamily: text, fontSize: 19, lineHeight: 26, textAlign: 'center', maxWidth: 320 },

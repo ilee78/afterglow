@@ -19,7 +19,8 @@
       "predictiveBackGestureEnabled": false
     },
     "web": {
-      "favicon": "./assets/favicon.png"
+      "favicon": "./assets/favicon.png",
+      "output": "single"
     },
     "backgroundColor": "#1B1220",
     "plugins": [
@@ -30,6 +31,9 @@
         }
       ],
       "expo-font"
-    ]
+    ],
+    "experiments": {
+      "baseUrl": "/afterglow"
+    }
   }
 }

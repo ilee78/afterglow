@@ -1,6 +1,5 @@
-import * as Location from 'expo-location';
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, G, Line, Path, Text as SvgText } from 'react-native-svg';
 import { compass, turnAdvice, turnTo } from './sun';
 import { color, display, text, textMedium } from './theme';
@@ -11,8 +10,8 @@ const C = SIZE / 2;
 const GLOW = '#FF9A4D';
 
 /** A dial that turns with the phone, so the sun marker always sits where the sunset will be. */
-export function Compass({ azimuth }: { azimuth: number }) {
-  const { heading, needsLocation, restart } = useHeading();
+export function Compass({ azimuth, latitude, longitude }: { azimuth: number; latitude: number; longitude: number }) {
+  const { heading, prompt, enable } = useHeading(latitude, longitude);
   const degrees = heading?.degrees ?? 0;
   const facing = heading != null && Math.abs(turnTo(degrees, azimuth)) <= 10;
 
@@ -25,12 +24,6 @@ export function Compass({ azimuth }: { azimuth: number }) {
     turn.start();
     return () => turn.stop();
   }, [degrees, rotation]);
-
-  const allowLocation = async () => {
-    const { granted, canAskAgain } = await Location.requestForegroundPermissionsAsync();
-    if (granted) restart();
-    else if (!canAskAgain) Linking.openSettings();
-  };
 
   return (
     <View style={styles.wrap}>
@@ -74,9 +67,9 @@ export function Compass({ azimuth }: { azimuth: number }) {
             ? 'The compass is unsure. Move your phone in a figure eight, away from metal and magnets.'
             : 'Hold your phone flat and turn until the sun reaches the arrow.'}
       </Text>
-      {needsLocation && (
-        <Pressable onPress={allowLocation} accessibilityRole="button" style={styles.button}>
-          <Text style={styles.buttonText}>{heading ? 'Allow location for a more exact direction' : 'Allow location to use the live compass'}</Text>
+      {prompt && (
+        <Pressable onPress={enable} accessibilityRole="button" style={styles.button}>
+          <Text style={styles.buttonText}>{prompt}</Text>
         </Pressable>
       )}
     </View>

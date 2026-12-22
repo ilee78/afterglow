@@ -4,6 +4,8 @@ import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { Place, searchPlaces } from './forecast';
 import { color, display, text } from './theme';
 
+const MIN_LENGTH = 2;
+
 type Props = { visible: boolean; onClose: () => void; onPick: (place: Place) => void; onUseLocation: () => void };
 
 export function PlacePicker({ visible, onClose, onPick, onUseLocation }: Props) {
@@ -11,14 +13,20 @@ export function PlacePicker({ visible, onClose, onPick, onUseLocation }: Props) 
   const [places, setPlaces] = useState<Place[]>([]);
   const [status, setStatus] = useState<'idle' | 'loading' | 'done' | 'error'>('idle');
 
-  useEffect(() => {
-    const term = query.trim();
-    if (term.length < 2) {
+  const term = query.trim();
+
+  const search = (next: string) => {
+    setQuery(next);
+    if (next.trim().length < MIN_LENGTH) {
       setPlaces([]);
       setStatus('idle');
-      return;
+    } else if (next.trim() !== term) {
+      setStatus('loading');
     }
-    setStatus('loading');
+  };
+
+  useEffect(() => {
+    if (term.length < MIN_LENGTH) return;
     const abort = new AbortController();
     const timer = setTimeout(() => {
       searchPlaces(term, abort.signal).then(
@@ -34,7 +42,7 @@ export function PlacePicker({ visible, onClose, onPick, onUseLocation }: Props) 
       clearTimeout(timer);
       abort.abort();
     };
-  }, [query]);
+  }, [term]);
 
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
@@ -50,7 +58,7 @@ export function PlacePicker({ visible, onClose, onPick, onUseLocation }: Props) 
             <TextInput
               autoFocus
               value={query}
-              onChangeText={setQuery}
+              onChangeText={search}
               placeholder="City or town"
               placeholderTextColor={color.soft}
               accessibilityLabel="City or town"

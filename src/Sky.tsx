@@ -98,6 +98,8 @@ export function Sky({ evening }: { evening: Evening }) {
           <Rect x={0} y={HORIZON + 5} width={W} height={H} fill={color.land} />
         </Sheet>
       </View>
+      {/* The scaled drawing can stop a fraction of a pixel short, letting the sky show as a thin line. */}
+      <View style={styles.seam} />
     </View>
   );
 }
@@ -109,5 +111,6 @@ const Sheet = ({ children }: { children: ReactNode }) => (
 );
 
 const styles = StyleSheet.create({
+  seam: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 8, backgroundColor: color.land },
   fromHorizon: { transformOrigin: '50% 92.6%' },
 });

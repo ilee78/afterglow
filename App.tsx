@@ -146,6 +146,8 @@ function Home() {
   }
 
   const { result } = evening;
+  // Clear the notch, or leave comfortable room where there isn't one, such as in a browser.
+  const heroTop = Math.max(insets.top + 12, 30);
   return (
     <View style={styles.page}>
       <ScrollView
@@ -153,7 +155,7 @@ function Home() {
         contentContainerStyle={{ paddingBottom: insets.bottom + 32 }}
         refreshControl={<RefreshControl refreshing={refreshing} tintColor={color.text} onRefresh={() => { setRefreshing(true); setRefreshCount((n) => n + 1); }} />}
       >
-        <View style={[styles.hero, { paddingTop: insets.top + 12, minHeight: insets.top + 480 }]}>
+        <View style={[styles.hero, { paddingTop: heroTop, minHeight: heroTop + 468 }]}>
           <Sky evening={evening} />
           {/* Keeps text readable over bright skies. */}
           <LinearGradient colors={['#160C1EA0', '#160C1E48', '#160C1E00']} locations={[0, 0.5, 0.78]} style={StyleSheet.absoluteFill} />

@@ -3,6 +3,7 @@ import { ActivityIndicator, FlatList, KeyboardAvoidingView, Modal, Platform, Pre
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { Place, searchPlaces } from './forecast';
 import { color, display, text } from './theme';
+import { useWebKeyboard } from './useWebKeyboard';
 
 const MIN_LENGTH = 2;
 
@@ -13,6 +14,7 @@ export function PlacePicker({ visible, onClose, onPick, onUseLocation }: Props) 
   const [places, setPlaces] = useState<Place[]>([]);
   const [status, setStatus] = useState<'idle' | 'loading' | 'done' | 'error'>('idle');
 
+  const height = useWebKeyboard(visible);
   const term = query.trim();
 
   const search = (next: string) => {
@@ -45,9 +47,10 @@ export function PlacePicker({ visible, onClose, onPick, onUseLocation }: Props) 
   }, [term]);
 
   return (
-    <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
-      <SafeAreaProvider>
-        <SafeAreaView style={styles.page}>
+    // No slide on web: it starts below the screen, and Safari scrolls down after the field and stays there.
+    <Modal visible={visible} animationType={Platform.OS === 'web' ? 'none' : 'slide'} onRequestClose={onClose}>
+      <SafeAreaProvider style={styles.backdrop}>
+        <SafeAreaView style={[styles.page, height != null && { maxHeight: height }]}>
           <KeyboardAvoidingView style={styles.body} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
             <View style={styles.header}>
               <Text style={styles.title} accessibilityRole="header">Choose a place</Text>
@@ -89,6 +92,7 @@ export function PlacePicker({ visible, onClose, onPick, onUseLocation }: Props) 
 }
 
 const styles = StyleSheet.create({
+  backdrop: { backgroundColor: color.land },
   page: { flex: 1, backgroundColor: color.land },
   body: { flex: 1, paddingHorizontal: 20, width: '100%', maxWidth: 520, alignSelf: 'center' },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 16 },

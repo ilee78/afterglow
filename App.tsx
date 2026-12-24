@@ -20,7 +20,7 @@ const SAVED_PLACE = 'place';
 
 async function locate(): Promise<Place> {
   const { granted } = await Location.requestForegroundPermissionsAsync();
-  if (!granted) throw new Error('Location is off for Afterglow. Choose a place instead.');
+  if (!granted) throw new Error('Location is off for afterglow. Choose a place instead.');
   const position =
     (await Location.getLastKnownPositionAsync()) ?? (await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Low }));
   const { latitude, longitude } = position.coords;

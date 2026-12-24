@@ -1,6 +1,6 @@
 {
-  "name": "Afterglow",
-  "short_name": "Afterglow",
+  "name": "afterglow",
+  "short_name": "afterglow",
   "description": "Predicts how vivid the next week of sunsets will be.",
   "start_url": "./",
   "scope": "./",

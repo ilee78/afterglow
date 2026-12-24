@@ -1,4 +1,4 @@
-# Afterglow
+# afterglow
 
 Predicts how vivid the next week of sunsets will be, from 0 to 100.
 
